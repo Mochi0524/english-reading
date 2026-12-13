@@ -38,6 +38,8 @@ h2 button{min-height:34px;padding:4px 12px;font-size:14px}
 @media(max-width:600px){.en{font-size:17px}input[type=range]{width:90px}}
 
 [hidden]{display:none!important}
+#night{position:fixed;inset:0;z-index:9;background:#000;color:#555;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:16px/1.5 system-ui,sans-serif;text-align:center;cursor:pointer}
+#night b{font-size:40px;color:#777;font-variant-numeric:tabular-nums}
 .save{margin-top:8px}
 #fname{font:15px system-ui,sans-serif;min-height:40px;width:220px;max-width:60vw;padding:6px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .dur{margin:6px 0 0;font:600 15px/1.4 system-ui,sans-serif}
@@ -58,11 +60,14 @@ textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 <button id="stop" class="stop">■ 停止</button>
 <label>速度 <input id="rate" type="range" min="0.5" max="1.3" step="0.05" value="0.85"> <span id="rv">0.85×</span></label>
 <label>聲音 <select id="voice"></select></label>
-<label><input id="zh" type="checkbox" checked=""> 顯示中文</label>
+<label><input id="zh" type="checkbox" checked> 顯示中文</label>
+<label><input id="loop" type="checkbox"> 🔁 循環播放</label>
+<label>😴 睡眠 <select id="sleep"><option value="0">關</option><option value="10">10 分鐘</option><option value="15">15 分鐘</option><option value="30">30 分鐘</option><option value="45">45 分鐘</option><option value="60">60 分鐘</option></select></label>
+<span id="sleepLeft" class="dur"></span>
 </div>
 <p class="hint">按句子左邊的 ▶ 唸那一句；不會唸的單字，直接點那個字就會單獨唸給你聽。</p>
-<p id="dur" class="dur" role="status" hidden=""></p>
-<div class="bar save" id="savebar" hidden="">
+<p id="dur" class="dur" role="status" hidden></p>
+<div class="bar save" id="savebar" hidden>
 <label>檔名 <input id="fname" type="text"></label>
 <button id="save">💾 存檔</button>
 <span id="saved" role="status"></span>
@@ -72,7 +77,7 @@ textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 <main>
 <div id="loader">
 <div id="drop">把講稿檔案拖到這裡，或
-<p><button id="pick">選擇檔案</button><input id="file" type="file" accept=".txt,.md,.docx,.pptx" hidden=""></p>
+<p><button id="pick">選擇檔案</button><input id="file" type="file" accept=".txt,.md,.docx,.pptx" hidden></p>
 支援 Word（.docx）、純文字（.txt、.md）、簡報備忘稿（.pptx）</div>
 <p>也可以直接貼上講稿：</p>
 <textarea id="paste" aria-label="貼上講稿" placeholder="Slide 1  Introduction
@@ -84,6 +89,7 @@ Hello everyone. Today I will talk about...
 </div>
 <div id="m"></div>
 </main>
+<div id="night" hidden role="button" aria-label="點一下回到畫面"><span>睡眠模式播放中</span><b id="nightLeft"></b><span>點一下回到畫面</span></div>
 <script>window.FIXED={"text":"# Part VI: Technology-Enabled Risk Management（科技輔助）\n\nIn the design stage, this project used four digital technologies.\n本案在設計階段使用了四項數位技術。\nRhino 3D was used to model the special shapes, like the Globe Playhouse.\nRhino 3D 模型用來處理球劇場等特殊造型的幾何。\nNonlinear time-history analysis was used to design the seismic isolators.\n非線性時間歷程分析用來設計隔震器。\nCFD was used to simulate the air flow in the theaters.\n計算流體力學 CFD 用來模擬劇場的空調氣流。\nAnd evacuation simulation was used to support the performance-based fire safety design.\n全棟疏散模擬則用來支持性能式防火設計。\n\nBut these technologies only dealt with risks in the design stage.\n但這些技術都只處理了設計階段的風險。\nThe biggest losses in time and cost happened during construction and handover, and there was no technology for those risks.\n工期和成本損失最大的施工與交付階段，當時都沒有對應的技術。\n\nSo, based on the risks we identified, we propose five technologies: T1, BIM; T2, parametric design; T3, digital twin; T4, IoT and AI image recognition; and T5, a contractor financial warning model.\n因此，根據我們整理出來的風險，我們建議導入五項技術：T1 BIM、T2 參數化設計、T3 數位孿生、T4 IoT 與 AI 影像辨識、T5 承包商財務預警，來處理這些風險。\n\nThis is our technology evaluation.\n這是技術評估的結果。\nWe scored T1 to T5 with eight criteria.\n我們依照八項準則對 T1 到 T5 評分。\nA higher score is better.\n分數越高越好。\nThen we used the scores to decide the priority.\n再依分數決定導入的優先順序。\nT1 and T2 have the highest score, so they should be introduced first.\nT1 和 T2 並列最高分，應該優先導入。\n\n# Part VII: Risk Monitoring（風險監控）\n\nKRIs have two types: leading indicators and lagging indicators.\nKRI 分成兩大類：領先指標和落後指標。\nOur group focuses on leading indicators.\n本組以領先指標為主。\nWe use a traffic light system.\n門檻以紅綠燈判定。\nGreen means the risk is acceptable.\n綠燈代表在可接受範圍。\nYellow means the risk is increasing.\n黃燈代表風險正在升高。\nRed means the risk is about to happen, or has already happened.\n紅燈代表風險即將發生或已經發生。\n\nIn total, we developed 28 KRIs in 6 categories, covering all 13 risks.\n我們總共建立了 28 個 KRI，分成 6 類，涵蓋全部 13 個風險。\n\nThis is our risk and KRI table.\n這是風險與 KRI 的對照總表。\nEvery risk has leading indicators, lagging indicators, and actions to take when the light turns red.\n每個風險都有領先指標、落後指標，以及亮紅燈時要採取的行動。\nNext, we use real events from this project to test these indicators.\n接下來，我們用北藝中心實際發生的事件，驗證這些指標有沒有用。\n\nTake R03, tender failure, as an example.\n以 R03 流標來說。\nIn July and August 2012, nobody bid for the main construction contract twice.\n101 年 7 到 8 月，主體工程兩次沒有人投標。\nThe third time, only one company, Li-Cheng, bid.\n第三次只有理成一家。\nThis matches our KRI, \"number of valid bidders,\" so the light turns red.\n這符合我們的「有效投標家數」指標，會亮紅燈。\nOnly one bidder is also a warning sign for R08, contractor bankruptcy.\n只有一家投標，也是 R08 承包商倒閉的警訊。\nAt that time, the owner should have asked for extra financial guarantees, but they did not.\n這時就應該要求額外的財務保證，但當時沒有這麼做。\nThen, in November 2016, Li-Cheng went bankrupt and left the site.\n105 年 11 月理成跳票、撤離工地。\nThis is already a lagging event.\n這已經是落後事件。\nWe could only deal with the results.\n只能處理後果。\n\nSo we found that the problem was not a lack of signals.\n所以我們發現，問題不是沒有訊號。\nThe problem was that the signals were not connected to actions.\n而是訊號沒有連結到行動。\n\n# Conclusion（結論）\n\nWe think the most important risk in this project is R08, contractor bankruptcy.\n我們認為，本案最重要的風險是 R08 承包商倒閉。\nIts probability is low, so at first we did not pay much attention to it.\n它的發生機率不高，一開始我們並沒有特別重視。\nBut after the Monte Carlo simulation, we found that its impact on the schedule is much bigger than any other risk.\n直到做完蒙地卡羅模擬，才發現它對工期的影響遠超過其他風險。\nThis is something we missed at first.\n這是我們原本忽略的地方。\n\nWe also found that many risks are decided before construction starts, but the losses only appear during construction.\n我們也發現，許多風險在開工前就已經決定，損失卻要到施工後才出現。\nR08 is the most typical example.\nR08 正是最典型的例子。\nSo the goal of risk management is to help managers see the risks at every decision point, so they can act in time.\n因此，風險管理的目的，就是讓管理者在每一個決策點都看得見風險，才來得及採取行動。\n","name":"講稿 2026-12-11"}</script>
 <script>
 {
@@ -250,7 +256,7 @@ function showDur(){
 
 /* ---------- 朗讀 ---------- */
 const syn=window.speechSynthesis,rate=$('rate'),rv=$('rv'),vs=$('voice');
-let voices=[],queue=[],gen=0;
+let voices=[],queue=[],gen=0,lastRows=[];
 function loadVoices(){
   if(!syn)return;
   voices=syn.getVoices().filter(v=>/^en/i.test(v.lang));
@@ -269,10 +275,10 @@ function showZh(){const on=$('zh').checked;document.querySelectorAll('.zh').forE
 $('zh').onchange=showZh;
 function utter(text){const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=+rate.value;const v=voices[+vs.value];if(v)u.voice=v;return u;}
 function clearHi(){document.querySelectorAll('.row.on').forEach(r=>r.classList.remove('on'));document.querySelectorAll('.en span.w').forEach(w=>w.classList.remove('w'));}
-function stop(){gen++;queue=[];if(window.speechSynthesis)speechSynthesis.cancel();clearHi();}
+function stop(){gen++;queue=[];idle();if(window.speechSynthesis)speechSynthesis.cancel();clearHi();}
 function next(g){
   if(g!==gen)return;
-  if(!queue.length){clearHi();return;}
+  if(!queue.length){if($('loop').checked&&lastRows.length&&lastRows.every(r=>r.isConnected)){queue=[...lastRows];}else{clearHi();idle();return;}}
   const row=queue.shift();clearHi();row.classList.add('on');
   row.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   const spans=[...row.querySelectorAll('.en span')],text=row.querySelector('.en').textContent;
@@ -282,7 +288,7 @@ function next(g){
   u.onend=u.onerror=()=>next(g);
   syn.speak(u);
 }
-function play(rows){if(!syn)return;stop();queue=[...rows];next(gen);}
+function play(rows){if(!syn)return;stop();lastRows=[...rows];queue=[...rows];busy();next(gen);}
 $('all').onclick=()=>{if(loader.hidden)play(document.querySelectorAll('.row'));};
 $('stop').onclick=stop;
 m.addEventListener('click',e=>{
@@ -352,6 +358,38 @@ $('save').onclick=async()=>{
     out.textContent='存檔失敗：'+e.message;
   }
 };
+
+/* ---------- 循環播放、睡眠模式 ---------- */
+if(store.get('loop')==='1')$('loop').checked=true;
+$('loop').onchange=()=>store.set('loop',$('loop').checked?'1':'');
+let lock=null,sleepEnd=0,dimTimer=0;
+const night=$('night'),fmt=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+/* 播放時讓螢幕不自動鎖定（鎖定後瀏覽器會停止朗讀）*/
+async function busy(){
+  try{if(navigator.wakeLock&&!lock){lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>{lock=null};}}catch(e){}
+  armDim();
+}
+function idle(){try{lock&&lock.release()}catch(e){}lock=null;clearTimeout(dimTimer);night.hidden=true;}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&queue.length)busy();});
+/* 睡眠模式：時間到自動停止；播放中 15 秒沒碰螢幕就變全黑 */
+function armDim(){clearTimeout(dimTimer);if(sleepEnd)dimTimer=setTimeout(()=>{if(sleepEnd&&(queue.length||speechSynthesis.speaking))night.hidden=false;},15000);}
+night.onclick=()=>{night.hidden=true;armDim();};
+addEventListener('pointerdown',e=>{if(e.target!==night&&night.hidden)armDim();},true);
+$('sleep').onchange=()=>{
+  const min=+$('sleep').value;
+  sleepEnd=min?Date.now()+min*60000:0;
+  if(!min){night.hidden=true;$('sleepLeft').textContent='';clearTimeout(dimTimer);}
+  else if(!(queue.length||speechSynthesis.speaking))play(document.querySelectorAll('.row'));
+  else armDim();
+  tick();
+};
+function tick(){
+  if(!sleepEnd)return;
+  const left=sleepEnd-Date.now();
+  if(left<=0){sleepEnd=0;$('sleep').value='0';$('sleepLeft').textContent='';stop();return;}
+  $('sleepLeft').textContent='剩 '+fmt(left);$('nightLeft').textContent=fmt(left);
+}
+setInterval(tick,1000);
 
 /* 重開時帶回上次的講稿 */
 if(window.FIXED){

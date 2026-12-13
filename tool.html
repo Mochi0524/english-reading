@@ -38,6 +38,8 @@ h2 button{min-height:34px;padding:4px 12px;font-size:14px}
 @media(max-width:600px){.en{font-size:17px}input[type=range]{width:90px}}
 
 [hidden]{display:none!important}
+#night{position:fixed;inset:0;z-index:9;background:#000;color:#555;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:16px/1.5 system-ui,sans-serif;text-align:center;cursor:pointer}
+#night b{font-size:40px;color:#777;font-variant-numeric:tabular-nums}
 .save{margin-top:8px}
 #fname{font:15px system-ui,sans-serif;min-height:40px;width:220px;max-width:60vw;padding:6px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
 .dur{margin:6px 0 0;font:600 15px/1.4 system-ui,sans-serif}
@@ -59,6 +61,9 @@ textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 <label>速度 <input id="rate" type="range" min="0.5" max="1.3" step="0.05" value="0.85"> <span id="rv">0.85×</span></label>
 <label>聲音 <select id="voice"></select></label>
 <label><input id="zh" type="checkbox" checked> 顯示中文</label>
+<label><input id="loop" type="checkbox"> 🔁 循環播放</label>
+<label>😴 睡眠 <select id="sleep"><option value="0">關</option><option value="10">10 分鐘</option><option value="15">15 分鐘</option><option value="30">30 分鐘</option><option value="45">45 分鐘</option><option value="60">60 分鐘</option></select></label>
+<span id="sleepLeft" class="dur"></span>
 </div>
 <p class="hint">按句子左邊的 ▶ 唸那一句；不會唸的單字，直接點那個字就會單獨唸給你聽。</p>
 <p id="dur" class="dur" role="status" hidden></p>
@@ -84,6 +89,7 @@ Hello everyone. Today I will talk about...
 </div>
 <div id="m"></div>
 </main>
+<div id="night" hidden role="button" aria-label="點一下回到畫面"><span>睡眠模式播放中</span><b id="nightLeft"></b><span>點一下回到畫面</span></div>
 <script>
 {
 const SHELL=document.documentElement.outerHTML;
@@ -249,7 +255,7 @@ function showDur(){
 
 /* ---------- 朗讀 ---------- */
 const syn=window.speechSynthesis,rate=$('rate'),rv=$('rv'),vs=$('voice');
-let voices=[],queue=[],gen=0;
+let voices=[],queue=[],gen=0,lastRows=[];
 function loadVoices(){
   if(!syn)return;
   voices=syn.getVoices().filter(v=>/^en/i.test(v.lang));
@@ -268,10 +274,10 @@ function showZh(){const on=$('zh').checked;document.querySelectorAll('.zh').forE
 $('zh').onchange=showZh;
 function utter(text){const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=+rate.value;const v=voices[+vs.value];if(v)u.voice=v;return u;}
 function clearHi(){document.querySelectorAll('.row.on').forEach(r=>r.classList.remove('on'));document.querySelectorAll('.en span.w').forEach(w=>w.classList.remove('w'));}
-function stop(){gen++;queue=[];if(window.speechSynthesis)speechSynthesis.cancel();clearHi();}
+function stop(){gen++;queue=[];idle();if(window.speechSynthesis)speechSynthesis.cancel();clearHi();}
 function next(g){
   if(g!==gen)return;
-  if(!queue.length){clearHi();return;}
+  if(!queue.length){if($('loop').checked&&lastRows.length&&lastRows.every(r=>r.isConnected)){queue=[...lastRows];}else{clearHi();idle();return;}}
   const row=queue.shift();clearHi();row.classList.add('on');
   row.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
   const spans=[...row.querySelectorAll('.en span')],text=row.querySelector('.en').textContent;
@@ -281,7 +287,7 @@ function next(g){
   u.onend=u.onerror=()=>next(g);
   syn.speak(u);
 }
-function play(rows){if(!syn)return;stop();queue=[...rows];next(gen);}
+function play(rows){if(!syn)return;stop();lastRows=[...rows];queue=[...rows];busy();next(gen);}
 $('all').onclick=()=>{if(loader.hidden)play(document.querySelectorAll('.row'));};
 $('stop').onclick=stop;
 m.addEventListener('click',e=>{
@@ -351,6 +357,38 @@ $('save').onclick=async()=>{
     out.textContent='存檔失敗：'+e.message;
   }
 };
+
+/* ---------- 循環播放、睡眠模式 ---------- */
+if(store.get('loop')==='1')$('loop').checked=true;
+$('loop').onchange=()=>store.set('loop',$('loop').checked?'1':'');
+let lock=null,sleepEnd=0,dimTimer=0;
+const night=$('night'),fmt=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+/* 播放時讓螢幕不自動鎖定（鎖定後瀏覽器會停止朗讀）*/
+async function busy(){
+  try{if(navigator.wakeLock&&!lock){lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>{lock=null};}}catch(e){}
+  armDim();
+}
+function idle(){try{lock&&lock.release()}catch(e){}lock=null;clearTimeout(dimTimer);night.hidden=true;}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&queue.length)busy();});
+/* 睡眠模式：時間到自動停止；播放中 15 秒沒碰螢幕就變全黑 */
+function armDim(){clearTimeout(dimTimer);if(sleepEnd)dimTimer=setTimeout(()=>{if(sleepEnd&&(queue.length||speechSynthesis.speaking))night.hidden=false;},15000);}
+night.onclick=()=>{night.hidden=true;armDim();};
+addEventListener('pointerdown',e=>{if(e.target!==night&&night.hidden)armDim();},true);
+$('sleep').onchange=()=>{
+  const min=+$('sleep').value;
+  sleepEnd=min?Date.now()+min*60000:0;
+  if(!min){night.hidden=true;$('sleepLeft').textContent='';clearTimeout(dimTimer);}
+  else if(!(queue.length||speechSynthesis.speaking))play(document.querySelectorAll('.row'));
+  else armDim();
+  tick();
+};
+function tick(){
+  if(!sleepEnd)return;
+  const left=sleepEnd-Date.now();
+  if(left<=0){sleepEnd=0;$('sleep').value='0';$('sleepLeft').textContent='';stop();return;}
+  $('sleepLeft').textContent='剩 '+fmt(left);$('nightLeft').textContent=fmt(left);
+}
+setInterval(tick,1000);
 
 /* 重開時帶回上次的講稿 */
 if(window.FIXED){
