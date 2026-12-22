@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>英文朗讀練習</title>
+<style>
+/* VOICE: plain, quiet practice sheet
+   IDEA: a printed script with a play button beside every line
+   PICTURE: the script itself, the line being read is marked
+   COLOUR and TYPE: black on white, one red mark for the current line
+   LAYOUT: sticky control bar, one calm column */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#eee);--mute:light-dark(#666,#999);--line:light-dark(#ddd,#333);--hi:light-dark(#fff3f3,#2a1616);--red:#d0021b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Georgia,"Times New Roman","PMingLiU",serif;overflow-x:clip}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:2px solid var(--ink);padding:12px max(4vw,14px)}
+h1{font-size:22px;margin:0 0 8px;line-height:1.2}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;font:15px/1.3 system-ui,sans-serif}
+button,select{font:15px system-ui,sans-serif;min-height:40px;padding:6px 14px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.stop{border-color:var(--red);color:var(--red)}
+label{display:flex;gap:8px;align-items:center}
+input[type=range]{width:120px}
+select{max-width:220px}
+main{max-width:860px;margin:0 auto;padding:8px max(4vw,14px) 80px}
+section{border-bottom:1px solid var(--line);padding:18px 0}
+h2{font-size:18px;margin:0 0 10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;line-height:1.3}
+h2 button{min-height:34px;padding:4px 12px;font-size:14px}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:10px 8px;border-left:4px solid transparent;border-radius:4px}
+.row.on{background:var(--hi);border-left-color:var(--red)}
+.row>button{width:44px;height:44px;min-height:0;padding:0;font-size:16px;border-radius:50%}
+.en{font-size:19px;line-height:1.7}
+.en span{cursor:pointer;border-radius:3px}
+.en span:hover{background:var(--line)}
+.en span.w{background:var(--red);color:#fff}
+.zh{color:var(--mute);font-size:15px;margin-top:2px}
+.hint{color:var(--mute);font:13px/1.4 system-ui,sans-serif;margin:6px 0 0}
+.nav{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px}
+.nav a{flex:none;color:var(--ink);font:13px system-ui,sans-serif;border:1px solid var(--line);padding:4px 9px;border-radius:4px;text-decoration:none}
+@media(max-width:600px){.en{font-size:17px}input[type=range]{width:90px}}
+
+[hidden]{display:none!important}
+.uppanel{margin-top:8px;padding:10px 12px;border:1.5px solid var(--line);border-radius:6px;font:14px/1.5 system-ui,sans-serif}
+.uppanel p{margin:4px 0}.uppanel label{margin:6px 0}.uppanel input{flex:1;font:15px system-ui,sans-serif;min-height:38px;padding:4px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.uppanel a{color:var(--ink);align-self:center}
+#night{position:fixed;inset:0;z-index:9;background:#000;color:#555;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:16px/1.5 system-ui,sans-serif;text-align:center;cursor:pointer}
+#night b{font-size:40px;color:#777;font-variant-numeric:tabular-nums}
+.save{margin-top:8px}
+#fname{font:15px system-ui,sans-serif;min-height:40px;width:220px;max-width:60vw;padding:6px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.dur{margin:6px 0 0;font:600 15px/1.4 system-ui,sans-serif}
+#loader{margin:18px 0;font:15px/1.5 system-ui,sans-serif}
+#drop{border:2px dashed var(--mute);border-radius:8px;padding:26px 16px;text-align:center}
+#drop.over{border-color:var(--red);background:var(--hi)}
+#paste{width:100%;min-height:200px;margin:8px 0;padding:10px;font:16px/1.6 Georgia,serif;background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:6px;resize:vertical}
+textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+#msg{color:var(--red);min-height:1.5em}
+</style>
+</head><body>
+<header>
+<h1 id="title">英文朗讀練習</h1>
+<div class="bar">
+<button id="open">📄 換講稿</button>
+<button id="all">▶ 全部唸</button>
+<button id="stop" class="stop">■ 停止</button>
+<label>速度 <input id="rate" type="range" min="0.5" max="1.3" step="0.05" value="0.85"> <span id="rv">0.85×</span></label>
+<label>聲音 <select id="voice"></select></label>
+<label><input id="zh" type="checkbox" checked=""> 顯示中文</label>
+<label><input id="loop" type="checkbox"> 🔁 循環播放</label>
+<label>😴 睡眠 <select id="sleep"><option value="0">關</option><option value="10">10 分鐘</option><option value="15">15 分鐘</option><option value="30">30 分鐘</option><option value="45">45 分鐘</option><option value="60">60 分鐘</option></select></label>
+<span id="sleepLeft" class="dur"></span>
+</div>
+<p class="hint">按句子左邊的 ▶ 唸那一句；不會唸的單字，直接點那個字就會單獨唸給你聽。</p>
+<p id="dur" class="dur" role="status" hidden=""></p>
+<div class="bar save" id="savebar" hidden="">
+<label>檔名 <input id="fname" type="text"></label>
+<button id="save">💾 存檔</button>
+<button id="upset" type="button">⚙ 上傳設定</button>
+<span id="saved" role="status"></span>
+</div>
+<div id="uppanel" class="uppanel" hidden="">
+<p>設定好權杖後，按「存檔」會同時上傳到網站，首頁自動出現。權杖只存在這個瀏覽器。</p>
+<label>倉庫 <input id="repo" type="text" value="Mochi0524/english-reading"></label>
+<label>權杖 <input id="tok" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+<div class="acts"><button id="tokSave" type="button">儲存設定</button><button id="tokDel" type="button">清除權杖</button>
+<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">建立權杖 ↗</a></div>
+<p id="tokMsg" role="status"></p>
+</div>
+<nav class="nav" id="nav"></nav>
+</header>
+<main>
+<div id="loader">
+<div id="drop">把講稿檔案拖到這裡，或
+<p><button id="pick">選擇檔案</button><input id="file" type="file" accept=".txt,.md,.docx,.pptx" hidden=""></p>
+支援 Word（.docx）、純文字（.txt、.md）、簡報備忘稿（.pptx）</div>
+<p>也可以直接貼上講稿：</p>
+<textarea id="paste" aria-label="貼上講稿" placeholder="Slide 1  Introduction
+Hello everyone. Today I will talk about...
+大家好，今天要介紹……"></textarea>
+<div class="acts"><button id="use">開始練習</button><button id="close">取消</button></div>
+<p id="msg" role="status"></p>
+<p class="hint">分頁：單獨一行寫「Slide 1 標題」、「第 1 頁」或「# 標題」就會分段。<br>中文：不會自動翻譯；中文寫在對應英文段落的下一行，就會顯示在英文下面。</p>
+</div>
+<div id="m"></div>
+</main>
+<div id="night" hidden="" role="button" aria-label="點一下回到畫面"><span>睡眠模式播放中</span><b id="nightLeft"></b><span>點一下回到畫面</span></div>
+<script>window.FIXED={"text":"Slide 1 One district, two metabolisms\nHello, I am reviewing Yang and others, 2023, published in the Journal of Industrial Ecology. It is a material stock and flow analysis of every building in Lixia District, in Jinan, China.\n大家好,我評析的是 Yang 等人 2023 年發表於 Journal of Industrial Ecology 的論文。它對中國濟南歷下區的每一棟建築做物質存量與流量分析。\n\nOn this map, dark buildings already stood before 2003, and red buildings were added by 2017. The main message is already visible: this is one district, but it contains two different urban metabolisms.\n地圖上深色是 2003 年以前就有的建築,紅色是到 2017 年為止新增的。核心訊息已經看得出來:同一個區,卻有兩種不同的城市代謝。\n\nSlide 2 Cities are mapped as one place\n〔The context is rapid urbanization, which makes buildings a major source of material use and demolition waste.〕\n〔背景是快速都市化,讓建築成為材料使用和拆除廢棄物的主要來源。〕\n\nThe authors claim two research gaps. The first is that the old and new areas of fast-growing cities have not been compared. This gap is genuine, and the paper answers it convincingly.\n作者提出兩個研究缺口。第一,快速成長城市的新舊城區沒有被比較過。這個缺口是真的,論文也回答得有說服力。\n\nThe second is that building-by-building studies cover only small areas. I think this is overstated. Vienna and Beijing had already been mapped at the city scale, and the authors cite both studies.\n第二,逐棟建築的研究只涵蓋小範圍。我認為說得太過:維也納和北京都已經有全市尺度的研究,而且作者兩篇都有引用。\n\nThe real novelty is a low-cost way to collect data where no building register exists.\n真正的新意是在沒有建築登記資料的地方,用低成本方式蒐集資料。\n\nSlide 3 The database is built backwards\nThe core technique is backward reconstruction. The authors draw the 2017 buildings by hand from satellite images, and add floors and use types from a housing website, points of interest and street view. Then they edit this database back to 2010 and 2003.\n核心技術是往回重建。作者用衛星影像人工描出 2017 年的建築,再從房屋網站、興趣點和街景補上樓層與用途,然後把這個資料庫往回修改成 2010 和 2003 年。\n\nStock is floor area multiplied by material intensity. Buildings that appear between two snapshots are inflow, and buildings that disappear are outflow.\n存量等於樓地板面積乘以材料強度。兩個時間點之間出現的建築是流入,消失的是流出。\n\nThree limits matter for my critique. The impact boundary covers only demolition and disposal. There is no functional unit. And uncertainty is only described in words, never tested.\n有三個限制和我的批判有關:衝擊的邊界只涵蓋拆除和處置;沒有功能單位;不確定性只有文字說明,沒有測試。\n\nSlide 4 The old area levels off while the new one nearly triples\nThe result is clear. The old area grew by only 12 percent, so it is close to saturation. The new area grew by 169 percent, from about 31 to 82 million tonnes.\n結果很清楚。舊城區只成長 12%,接近飽和。新城區成長 169%,從約 3,100 萬噸增加到 8,200 萬噸。\n\nAcross the district, 80 million tonnes flowed in and about 20 million flowed out, a ratio of four to one.\n全區流入 8,000 萬噸,流出約 2,000 萬噸,比例是四比一。\n\nThis also shows my first criticism. The environmental assessment covers only the outflow, which is the smaller flow.\n這也帶出我的第一個批判:環境評估只算流出,也就是比較小的那股流。\n\n〔So the claim that recycling is the most environmentally friendly way is never compared with building less, or making buildings last longer.〕\n〔所以「回收是最環保的方式」這個說法,從來沒有跟「少蓋」或「讓建築用更久」比較過。〕\n\nSlide 5 A 0.4% margin decides whether the CO₂ result is positive\nI also recalculated the supporting data. For 2003 to 2010, the paper reports a net emission of plus 1.2 kilotonnes of CO2. However, this is 277 emitted minus 276 credited.\n我也用附錄數據重新計算。2003 到 2010 年,論文報告淨排放 +1.2 千噸 CO2,但這是排放 277 減去抵減 276。\n\nThe authors did no sensitivity test, so I ran a simple one. If steel recycling is 90 percent instead of 95, the result becomes plus 15.8. At 100 percent, it becomes minus 13.4. The sign is therefore not robust.\n作者沒有做敏感度測試,所以我做了一個簡單的。鋼回收率如果是 90% 而不是 95%,結果變成 +15.8;如果是 100%,就變成 −13.4。所以正負號並不穩健。\n\nThe credit is also avoided steel production, which lies outside the study's own boundary.\n而且這個抵減是避免生產的鋼,在研究自己的邊界之外。\n\n〔And because steel is already 95 percent recycled, it reflects business as usual, not the effect of a new policy.〕\n〔再加上鋼本來就已經回收 95%,它反映的是現況,不是新政策的效果。〕\n\nSlide 6 One more storey, 2.5 times the steel\nThe next flaw is circular logic. The structure of each building was not recorded individually. It was assumed from the number of floors. In general, six floors means brick-concrete, and seven means reinforced concrete, with 2.5 times more steel per square metre.\n下一個缺陷是循環論證。每棟建築的結構不是逐棟查來的,而是用樓層數假設的。原則上六層算磚混,七層算鋼筋混凝土,每平方公尺用鋼是 2.5 倍。\n\nSo the finding that steel almost tripled partly repeats the fact that buildings became taller.\n所以「鋼幾乎變三倍」這個發現,有一部分只是重複了「房子變高」這件事。\n\n〔The assumption is reasonable for total weight, where the two types differ by about 23 percent, but it is weak for single materials such as steel.〕\n〔這個假設用來估總重量還算合理,兩種結構只差約 23%;但用在鋼這種單一材料就很薄弱。〕\n\nThe authors admit the assumption, but they never test a different threshold.\n作者承認這是假設,但沒有測試過不同的門檻。\n\nSlide 7 Same paper, same year, two answers\nSome claims are also inconsistent. Stock per person is 186 tonnes in Section 4, but 244 in the Conclusion. My calculation supports 186.\n有些說法也前後不一致。人均存量在第 4 節是 186 噸,結論卻是 244 噸,我的計算支持 186。\n\nThe paper lists street view maps from 2003, yet Baidu launched its panorama map only in 2013, so the source of the 2003 data is unclear.\n論文列出 2003 年的街景,但百度全景地圖 2013 年才推出,所以 2003 年資料的來源並不清楚。\n\nThe extra CO2 saving at 80 percent recycling is credited to replacing raw material, but about 85 percent of it comes from avoided landfill.\n80% 回收情境多出來的減碳被歸功於取代原料,但其中約 85% 其實來自少掩埋。\n\nFinally, the land occupied by waste was not measured. It was converted from tonnes, using a 25-metre landfill depth based on a study of Shenzhen, not Jinan.\n最後,廢棄物占用的土地不是實測的,而是用噸數換算,掩埋深度 25 公尺是根據深圳的研究,不是濟南。\n\nSlide 8 Plausible is not the same as accurate\nHow do the authors evaluate their own result? They compare stock per person with other cities, and 186 falls inside the range. But plausible is not the same as accurate. They did not check a sample of real buildings.\n作者怎麼評估自己的結果?他們把人均存量拿去跟其他城市比,186 落在範圍內。但「合理」不等於「準確」。他們沒有抽樣核對真實的建築。\n\nThe 93 percent accuracy they mention comes from another study, and it covers only building use, not floors or structure.\n提到的 93% 準確率來自另一篇研究,而且只涵蓋建築用途,不包括樓層或結構。\n\nOne input also looks suspicious. Old brick-wood houses have a material intensity of about 10 tonnes per 100 square metres, against about 95 for later ones. If the later value is right, the outflow of the new area could be up to 2 million tonnes higher.\n有一個輸入值也很可疑:舊磚木房屋的材料強度約每 100 平方公尺 10 噸,後期的卻約 95 噸。如果後期的數值才對,新城區的流出量最多可能再高 200 萬噸。\n\n〔Basements are also excluded, which probably underestimates the new high-rise area.〕\n〔另外地下室沒有算進去,可能低估了高樓多的新城區。〕\n\nSlide 9 Zone the policy, not the city average\nEven so, the paper makes a foundational contribution. The authors stress their new data sources. In my view, the more valuable idea is that one city can contain two metabolisms at the same time, so circular-economy policy should be zoned, not based on a city average.\n即使如此,這篇論文仍有很根本的貢獻。作者強調的是新的資料來源;我認為更有價值的觀念是,一座城市裡可以同時有兩種代謝,所以循環經濟政策應該分區訂定,而不是用全市平均。\n\nRecycling alone is not enough: even at 80 percent, recovered material equals only 12 percent of inflow.\n光靠回收不夠:就算回收率 80%,回收材料也只相當於流入量的 12%。\n\nIn the new area, the key decision is how much we build and how long it lasts. In the old area, it is renovation.\n新城區的關鍵決定是蓋多少、用多久;舊城區則是翻修。\n\nHousing bureaus, recyclers and renewal planners could use this map to locate future demolition waste.\n住建單位、回收業者和都市更新規劃者可以用這張地圖,找出未來拆除廢棄物的位置。\n\n〔Drawing buildings by hand limits updates today, but automated image extraction could make this routine within a few years.〕\n〔目前人工描繪會限制更新速度,但自動影像辨識可能在幾年內讓這件事變成例行工作。〕\n\nSlide 10 When will the new area reach its demolition peak?\nFor future research, I would link the stock model to a full life-cycle assessment and test uncertainty with Monte Carlo simulation.\n未來研究方面,我會把存量模型接上完整的生命週期評估,並用蒙地卡羅模擬測試不確定性。\n\nThe biggest open question is when the new area will saturate, and how large its demolition peak will be.\n最大的未解問題是新城區什麼時候會飽和,到時候的拆除高峰有多大。\n\n〔I would also ask how sensitive the results are to the floor thresholds, whether the high stock per person means vacant buildings, and whether demolition is still CO2-negative under a consistent boundary.〕\n〔我也想問:結果對樓層門檻有多敏感?偏高的人均存量是不是代表空屋?在一致的邊界下,拆除階段還是負碳嗎?〕\n\nOne thing I still find difficult to understand is which population the authors used, registered or resident, because this changes every per-person result. Thank you for listening.\n我仍然覺得難懂的一點是,作者用的是戶籍人口還是常住人口,因為這會改變所有的人均結果。謝謝大家。\n","name":"講稿 2026-12-22"}</script>
+<script>
+{
+const SHELL=document.documentElement.outerHTML;
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const m=$('m'),nav=$('nav'),loader=$('loader'),msg=$('msg');
+let D=[],curText='';
+
+/* ---------- 講稿文字 → 段落與句子 ---------- */
+const CJK=/[㐀-鿿]/g;
+const isZh=s=>{const c=(s.match(CJK)||[]).length;return c>0&&c>(s.match(/[A-Za-z]+/g)||[]).length};
+const isHead=s=>/^#{1,6}\s+\S/.test(s)||(s.length<=100&&!/[.!?。！？]$/.test(s)&&/^((slide|page|投影片)\s*\d+|第\s*[0-9一二三四五六七八九十]+\s*[頁張])/i.test(s));
+const ABBR=/(\b(Mr|Mrs|Ms|Dr|Prof|Fig|No|vs|etc|e\.g|i\.e|al|approx|St)|\b[A-Z])\.\s*$/;
+function sentences(t){
+  const parts=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter('en',{granularity:'sentence'}).segment(t)].map(x=>x.segment):(t.match(/[^.!?]+(?:[.!?]+(?!\s|$)[^.!?]*)*[.!?]*["')\]]*\s*/g)||[t]);
+  const out=[];let buf='';
+  for(const p of parts){buf+=p;if(!ABBR.test(buf)){if(buf.trim())out.push(buf.trim());buf='';}}
+  if(buf.trim())out.push(buf.trim());
+  return out;
+}
+const zhSentences=t=>(t.match(/[^。！？]+[。！？]*[」』）]*/g)||[t]).map(s=>s.trim()).filter(Boolean);
+function parse(text){
+  const secs=[];let sec=null,en=[],zh=[];
+  const flush=()=>{
+    if(!en.length)return;
+    if(!sec){sec={title:'',en:[],zh:[]};secs.push(sec);}
+    const es=en.flatMap(sentences),z=zh.join(''),zs=z?zhSentences(z):[];
+    es.forEach((e,i)=>{sec.en.push(e);sec.zh.push(zs.length===es.length?zs[i]:(i===es.length-1?z:''));});
+    en=[];zh=[];
+  };
+  for(const raw of text.replace(/\r/g,'').split('\n')){
+    const line=raw.trim();
+    if(!line){if(zh.length)flush();continue;}
+    if(isHead(line)){flush();zh=[];sec={title:line.replace(/^#+\s*/,''),en:[],zh:[]};secs.push(sec);continue;}
+    if(isZh(line)){zh.push(line);continue;}
+    if(!/[A-Za-z0-9]/.test(line))continue;
+    if(zh.length&&en.length)flush();
+    const last=en[en.length-1];
+    if(last&&!/[.!?:;"”)]$/.test(last)&&/^[a-z]/.test(line))en[en.length-1]=last+' '+line;else en.push(line);
+  }
+  flush();
+  return secs.filter(s=>s.en.length).map((s,i)=>({...s,n:i+1}));
+}
+
+/* ---------- 讀 docx / pptx（都是 zip）---------- */
+async function unzip(buf){
+  const v=new DataView(buf),u=new Uint8Array(buf),td=new TextDecoder();
+  let e=buf.byteLength-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
+  if(e<0)throw new Error('這個檔案打不開，可能已損壞或有密碼。');
+  const files={};let p=v.getUint32(e+16,true);
+  for(let i=v.getUint16(e+10,true);i>0;i--){
+    const method=v.getUint16(p+10,true),size=v.getUint32(p+20,true),nl=v.getUint16(p+28,true),off=v.getUint32(p+42,true);
+    files[td.decode(u.subarray(p+46,p+46+nl))]={method,size,off};
+    p+=46+nl+v.getUint16(p+30,true)+v.getUint16(p+32,true);
+  }
+  return async name=>{
+    const f=files[name];if(!f)return null;
+    const start=f.off+30+v.getUint16(f.off+26,true)+v.getUint16(f.off+28,true);
+    let data=u.subarray(start,start+f.size);
+    if(f.method===8)data=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    return new DOMParser().parseFromString(td.decode(data),'application/xml');
+  };
+}
+const tags=(node,name)=>node?[...node.getElementsByTagNameNS('*',name)]:[];
+const attr=(el,name)=>{const a=[...el.attributes].find(a=>a.name===name||a.name.endsWith(':'+name));return a?a.value:''};
+const paraText=p=>tags(p,'*').map(el=>el.localName==='t'?el.textContent:el.localName==='br'||el.localName==='cr'?'\n':el.localName==='tab'&&el.parentNode.localName!=='tabs'?' ':'').join('');
+async function readDocx(buf){
+  const get=await unzip(buf),doc=await get('word/document.xml');
+  if(!doc)throw new Error('這不是有效的 Word 檔。');
+  const heads=new Set(tags(await get('word/styles.xml'),'style').filter(s=>/^(heading|title|標題)/i.test(tags(s,'name')[0]?attr(tags(s,'name')[0],'val'):'')).map(s=>attr(s,'styleId')));
+  return tags(doc,'p').map(p=>{
+    const t=paraText(p),st=tags(p,'pStyle')[0];
+    return st&&heads.has(attr(st,'val'))&&t.trim()?'# '+t.trim():t;
+  }).join('\n');
+}
+async function readPptx(buf){
+  const get=await unzip(buf);
+  const rels=async path=>{
+    const i=path.lastIndexOf('/'),dir=path.slice(0,i);
+    return tags(await get(dir+'/_rels/'+path.slice(i+1)+'.rels'),'Relationship').map(r=>{
+      const t=attr(r,'Target');
+      return {id:attr(r,'Id'),type:attr(r,'Type'),path:new URL(t,'http://z/'+dir+'/').pathname.slice(1)};
+    });
+  };
+  const pres=await get('ppt/presentation.xml');
+  if(!pres)throw new Error('這不是有效的簡報檔。');
+  const pr=await rels('ppt/presentation.xml');
+  const shapeText=(doc,types)=>tags(doc,'sp').filter(sp=>{const ph=tags(sp,'ph')[0];return ph&&types.includes(attr(ph,'type'))}).flatMap(sp=>tags(sp,'p').map(paraText));
+  const out=[];let n=0,found=false;
+  for(const s of tags(pres,'sldId')){
+    n++;
+    const rid=[...s.attributes].find(a=>a.name.endsWith(':id'))?.value,slide=pr.find(r=>r.id===rid);
+    if(!slide)continue;
+    const note=(await rels(slide.path)).find(r=>r.type.endsWith('/notesSlide'));
+    if(!note)continue;
+    const body=shapeText(await get(note.path),['body']);
+    if(!body.join('').trim())continue;
+    found=true;
+    const title=shapeText(await get(slide.path),['title','ctrTitle']).join(' ').replace(/\s+/g,' ').trim();
+    out.push(`# Slide ${n}${title?'　'+title:''}`,...body,'');
+  }
+  if(!found)throw new Error('這份簡報沒有備忘稿，請把講稿打在備忘稿裡，或改上傳 Word／文字檔。');
+  return out.join('\n');
+}
+function decodeText(buf){
+  const b=new Uint8Array(buf);
+  if(b[0]===0xff&&b[1]===0xfe)return new TextDecoder('utf-16le').decode(b);
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(e){return new TextDecoder('big5').decode(b)}
+}
+
+/* ---------- 畫面 ---------- */
+const words=s=>s.split(/(\s+)/).map(t=>/\S/.test(t)?`<span>${esc(t)}</span>`:t).join('');
+function render(data,name){
+  stop();D=data;
+  $('title').textContent=name+'｜英文朗讀練習';document.title=name+'｜英文朗讀';
+  m.innerHTML=D.map(s=>{
+    const head=D.length>1||s.title;
+    const label=head?`<h2>${esc(s.title||'第 '+s.n+' 段')} <button data-slide="${s.n}">▶ 唸這頁</button></h2>`:'';
+    return `<section id="s${s.n}">${label}`+s.en.map((e,i)=>`<div class="row"><button aria-label="唸這句">▶</button><div><div class="en">${words(e)}</div><div class="zh">${esc(s.zh[i]||'')}</div></div></div>`).join('')+`</section>`;
+  }).join('');
+  nav.innerHTML=D.length>1?D.map(s=>`<a href="#s${s.n}">${s.n}</a>`).join(''):'';
+  showZh();showLoader(false);scrollTo(0,0);
+}
+function showLoader(on){loader.hidden=!on;m.hidden=on;$('close').hidden=!D.length;msg.textContent='';$('savebar').hidden=!D.length||on;showDur();}
+function useText(text,name){
+  const data=parse(text);
+  if(!data.length){msg.textContent='沒有找到英文內容。';return;}
+  render(data,name);store.set('script',JSON.stringify({text,name}));
+  curText=text;$('saved').textContent='';
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  $('fname').value=name==='貼上的講稿'?`講稿 ${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`:name;
+}
+async function loadFile(f){
+  if(!f)return;
+  const ext=f.name.split('.').pop().toLowerCase();
+  msg.textContent='讀取中…';
+  try{
+    if(!['txt','md','docx','pptx'].includes(ext))throw new Error('不支援 .'+ext+' 檔。請存成 .docx 或 .txt，或直接把文字貼上。');
+    const buf=await f.arrayBuffer();
+    const text=ext==='docx'?await readDocx(buf):ext==='pptx'?await readPptx(buf):decodeText(buf);
+    msg.textContent='';
+    useText(text,f.name.replace(/\.[^.]+$/,''));
+  }catch(e){msg.textContent=e.message;}
+}
+$('open').onclick=()=>{stop();showLoader(true);scrollTo(0,0);};
+$('close').onclick=()=>showLoader(false);
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value='';};
+$('use').onclick=()=>useText($('paste').value,'貼上的講稿');
+addEventListener('dragover',e=>{e.preventDefault();if(!loader.hidden)$('drop').classList.add('over');});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').classList.remove('over');});
+addEventListener('drop',e=>{e.preventDefault();$('drop').classList.remove('over');const f=e.dataTransfer.files[0];if(f&&!window.FIXED){stop();showLoader(true);loadFile(f);}});
+
+/* ---------- 預計總時長：1× 約每分鐘 160 字，每句另加 0.4 秒停頓 ---------- */
+function showDur(){
+  const el=$('dur');el.hidden=!D.length||!loader.hidden;
+  if(el.hidden)return;
+  const all=D.flatMap(s=>s.en),n=all.join(' ').split(/\s+/).filter(w=>/[A-Za-z0-9]/.test(w)).length;
+  const r=+$('rate').value,t=Math.round(n/(160*r)*60+all.length*0.4);
+  el.textContent=`預計總時長：約 ${t>=60?Math.floor(t/60)+' 分 ':''}${t%60} 秒（${n} 個英文字，速度 ${r.toFixed(2)}×）`;
+}
+
+/* ---------- 朗讀 ---------- */
+const syn=window.speechSynthesis,rate=$('rate'),rv=$('rv'),vs=$('voice');
+let voices=[],queue=[],gen=0,lastRows=[];
+function loadVoices(){
+  if(!syn)return;
+  voices=syn.getVoices().filter(v=>/^en/i.test(v.lang));
+  const pref=voices.findIndex(v=>/en-US/i.test(v.lang)&&/(Natural|Online|Google|Aria|Jenny|Guy|Zira)/i.test(v.name));
+  vs.innerHTML=voices.map((v,i)=>`<option value="${i}">${esc(v.name)} (${esc(v.lang)})</option>`).join('')||'<option>預設英文</option>';
+  const saved=store.get('voice'),si=voices.findIndex(v=>v.name===saved);
+  vs.value=String(si>=0?si:(pref>=0?pref:0));
+}
+if(syn){loadVoices();syn.onvoiceschanged=loadVoices;}
+else document.querySelector('.hint').textContent='這個瀏覽器不支援語音朗讀，請改用 Chrome 或 Edge 開啟。';
+if(store.get('rate'))rate.value=store.get('rate');
+rv.textContent=(+rate.value).toFixed(2)+'×';
+rate.oninput=()=>{rv.textContent=(+rate.value).toFixed(2)+'×';store.set('rate',rate.value);showDur();};
+vs.onchange=()=>store.set('voice',voices[+vs.value]?.name||'');
+function showZh(){const on=$('zh').checked;document.querySelectorAll('.zh').forEach(z=>z.style.display=on?'':'none');}
+$('zh').onchange=showZh;
+function utter(text){const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=+rate.value;const v=voices[+vs.value];if(v)u.voice=v;return u;}
+function clearHi(){document.querySelectorAll('.row.on').forEach(r=>r.classList.remove('on'));document.querySelectorAll('.en span.w').forEach(w=>w.classList.remove('w'));}
+function stop(){gen++;queue=[];idle();if(window.speechSynthesis)speechSynthesis.cancel();clearHi();}
+function next(g){
+  if(g!==gen)return;
+  if(!queue.length){if($('loop').checked&&lastRows.length&&lastRows.every(r=>r.isConnected)){queue=[...lastRows];}else{clearHi();idle();return;}}
+  const row=queue.shift();clearHi();row.classList.add('on');
+  row.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  const spans=[...row.querySelectorAll('.en span')],text=row.querySelector('.en').textContent;
+  const starts=[];let p=0;spans.forEach(s=>{p=text.indexOf(s.textContent,p);starts.push(p);p+=s.textContent.length});
+  const u=utter(text);
+  u.onboundary=e=>{if(g!==gen||(e.name&&e.name!=='word'))return;spans.forEach(s=>s.classList.remove('w'));let k=-1;starts.forEach((st,i)=>{if(st<=e.charIndex)k=i});if(k>=0)spans[k].classList.add('w');};
+  u.onend=u.onerror=()=>next(g);
+  syn.speak(u);
+}
+function play(rows){if(!syn)return;stop();lastRows=[...rows];queue=[...rows];busy();next(gen);}
+$('all').onclick=()=>{if(loader.hidden)play(document.querySelectorAll('.row'));};
+$('stop').onclick=stop;
+m.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(b&&b.dataset.slide){play(document.querySelectorAll(`#s${b.dataset.slide} .row`));return;}
+  if(b){play([b.closest('.row')]);return;}
+  const w=e.target.closest('.en span');
+  if(w&&syn){stop();const word=w.textContent.replace(/^[^\w①-⑦]+|[^\w]+$/g,'');w.classList.add('w');const u=utter(word||w.textContent);u.rate=Math.min(+rate.value,0.8);u.onend=()=>w.classList.remove('w');syn.speak(u);}
+});
+
+/* ---------- 存檔到「英文朗讀\檔案儲存」---------- */
+const FOLDER='檔案儲存';
+let dir=null;
+function idb(mode,fn){
+  return new Promise((ok,no)=>{
+    const open=indexedDB.open('reader',1);
+    open.onupgradeneeded=()=>open.result.createObjectStore('h');
+    open.onerror=()=>no(open.error);
+    open.onsuccess=()=>{try{const r=fn(open.result.transaction('h',mode).objectStore('h'));r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error);}catch(e){no(e)}};
+  });
+}
+idb('readonly',o=>o.get('dir')).then(h=>{if(h)dir=h;}).catch(()=>{});
+async function getDir(){
+  const rw={mode:'readwrite'};
+  if(dir&&(await dir.queryPermission(rw)==='granted'||await dir.requestPermission(rw)==='granted'))return dir;
+  if(dir)throw new Error('沒有取得寫入權限，請再按一次存檔並選「允許」。');
+  const picked=await showDirectoryPicker({id:'reader',mode:'readwrite'});
+  if(picked.name===FOLDER)dir=picked;
+  else if(picked.name==='英文朗讀')dir=await picked.getDirectoryHandle(FOLDER,{create:true});
+  else throw new Error('請選 D:\\工具製作\\英文朗讀 這個資料夾。');
+  try{await idb('readwrite',o=>o.put(dir,'dir'));}catch(e){}
+  return dir;
+}
+/* 同名但內容不同時加 (2)、(3)，不蓋掉舊檔 */
+async function writeNew(folder,base,text){
+  for(let i=1;;i++){
+    const name=base+(i>1?` (${i})`:'')+'.html';
+    let old=null;
+    try{old=await (await (await folder.getFileHandle(name)).getFile()).text();}
+    catch(e){if(e.name!=='NotFoundError')throw e;}
+    if(old===text)return name;
+    if(old!==null)continue;
+    const w=await (await folder.getFileHandle(name,{create:true})).createWritable();
+    await w.write(text);await w.close();
+    return name;
+  }
+}
+/* 專屬副本：同一個頁面，把講稿寫死在裡面 */
+function copyHtml(name){
+  const data=JSON.stringify({text:curText,name}).replace(/</g,'\\u003c');
+  return '<!DOCTYPE html>\n'+SHELL.replace(/\n?<!--pwa-->[\s\S]*?<!--\/pwa-->/,'').replace(/<script>\s*\{\s*const SHELL/,m=>'<script>window.FIXED='+data+'<\/script>\n'+m);
+}
+/* ---------- 上傳到網站（GitHub）---------- */
+const b64=t=>{const b=new TextEncoder().encode(t);let r='';for(let i=0;i<b.length;i+=0x8000)r+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(r)};
+const unb64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const ghRepo=()=>(store.get('ghRepo')||'Mochi0524/english-reading').trim();
+async function gh(path,opt={}){
+  const r=await fetch(`https://api.github.com/repos/${ghRepo()}/contents/${path.split('/').map(encodeURIComponent).join('/')}`,
+    {...opt,cache:'no-store',headers:{Authorization:'Bearer '+store.get('ghToken'),Accept:'application/vnd.github+json'}});
+  if(r.status===404&&!opt.method)return null;
+  if(!r.ok){const e=new Error(r.status===401?'權杖無效或已過期，請重新建立。':r.status===403||r.status===404?'權杖沒有這個倉庫的寫入權限（Contents 要選 Read and write）。':r.status===409||r.status===422?'conflict':'GitHub 回應 '+r.status);e.status=r.status;throw e;}
+  const j=await r.json();
+  return opt.method?j:{sha:j.sha,text:unb64(j.content||'')};
+}
+async function upload(base,html){
+  const file=base+'.html',cur=await gh('scripts/'+file);
+  if(!cur||cur.text!==html)await gh('scripts/'+file,{method:'PUT',body:JSON.stringify({message:'講稿：'+base,content:b64(html),sha:cur?.sha})});
+  for(let i=0;;i++){
+    const lj=await gh('scripts/list.json');let list=[];try{list=JSON.parse(lj?.text||'[]')}catch(e){}
+    list=[{file,title:base,time:new Date().toISOString()},...list.filter(x=>x.file!==file)];
+    try{await gh('scripts/list.json',{method:'PUT',body:JSON.stringify({message:'更新講稿列表',content:b64(JSON.stringify(list,null,1)),sha:lj?.sha})});return;}
+    catch(e){if(e.message!=='conflict'||i>=2)throw e;}
+  }
+}
+$('upset').onclick=()=>{const p=$('uppanel');p.hidden=!p.hidden;$('repo').value=ghRepo();$('tok').value='';$('tokMsg').textContent=store.get('ghToken')?'已設定權杖（不顯示內容）。':'尚未設定權杖。';};
+$('tokSave').onclick=()=>{const t=$('tok').value.trim();store.set('ghRepo',$('repo').value.trim());if(t)store.set('ghToken',t);$('tok').value='';$('tokMsg').textContent=store.get('ghToken')?'已儲存。之後按「存檔」就會上傳。':'請貼上權杖。';};
+$('tokDel').onclick=()=>{store.del('ghToken');$('tokMsg').textContent='已清除權杖，存檔不會再上傳。';};
+
+$('save').onclick=async()=>{
+  const out=$('saved'),base=$('fname').value.replace(/[\\/:*?"<>|#%]/g,' ').trim().replace(/\.(html?|txt)$/i,'').replace(/[. ]+$/,'')||'講稿';
+  const html=copyHtml(base),hasTok=!!store.get('ghToken'),msgs=[];
+  out.textContent='存檔中…';
+  if(window.showDirectoryPicker){
+    if(!dir)out.textContent='第一次存檔：請選 D:\\工具製作\\英文朗讀';
+    try{msgs.push(`已存到 ${FOLDER}\\${await writeNew(await getDir(),base,html)}`);}
+    catch(e){
+      if(e.name==='AbortError')msgs.push('沒有存到電腦');
+      else if(e.name==='NotFoundError'){dir=null;msgs.push('找不到資料夾，下次存檔請重新選擇');}
+      else msgs.push('存到電腦失敗：'+e.message);
+    }
+  }else if(!hasTok){
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=base+'.html';a.click();
+    msgs.push('已存到「下載」');
+  }
+  if(hasTok){
+    out.textContent=msgs.concat('上傳到網站中…').join('；');
+    try{await upload(base,html);msgs.push('已上傳到網站，約 1 分鐘後首頁會出現');}
+    catch(e){msgs.push('上傳失敗：'+(e.message==='conflict'?'請再按一次存檔':e.message));}
+  }
+  out.textContent=msgs.join('；');
+};
+
+/* ---------- 循環播放、睡眠模式 ---------- */
+if(store.get('loop')==='1')$('loop').checked=true;
+$('loop').onchange=()=>store.set('loop',$('loop').checked?'1':'');
+let lock=null,sleepEnd=0,dimTimer=0;
+const night=$('night'),fmt=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+/* 播放時讓螢幕不自動鎖定（鎖定後瀏覽器會停止朗讀）*/
+async function busy(){
+  try{if(navigator.wakeLock&&!lock){lock=await navigator.wakeLock.request('screen');lock.onrelease=()=>{lock=null};}}catch(e){}
+  armDim();
+}
+function idle(){try{lock&&lock.release()}catch(e){}lock=null;clearTimeout(dimTimer);night.hidden=true;}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&queue.length)busy();});
+/* 睡眠模式：時間到自動停止；播放中 15 秒沒碰螢幕就變全黑 */
+function armDim(){clearTimeout(dimTimer);if(sleepEnd)dimTimer=setTimeout(()=>{if(sleepEnd&&(queue.length||speechSynthesis.speaking))night.hidden=false;},15000);}
+night.onclick=()=>{night.hidden=true;armDim();};
+addEventListener('pointerdown',e=>{if(e.target!==night&&night.hidden)armDim();},true);
+$('sleep').onchange=()=>{
+  const min=+$('sleep').value;
+  sleepEnd=min?Date.now()+min*60000:0;
+  if(!min){night.hidden=true;$('sleepLeft').textContent='';clearTimeout(dimTimer);}
+  else if(!(queue.length||speechSynthesis.speaking))play(document.querySelectorAll('.row'));
+  else armDim();
+  tick();
+};
+function tick(){
+  if(!sleepEnd)return;
+  const left=sleepEnd-Date.now();
+  if(left<=0){sleepEnd=0;$('sleep').value='0';$('sleepLeft').textContent='';stop();return;}
+  $('sleepLeft').textContent='剩 '+fmt(left);$('nightLeft').textContent=fmt(left);
+}
+setInterval(tick,1000);
+
+/* 重開時帶回上次的講稿 */
+if(window.FIXED){
+  render(parse(FIXED.text),FIXED.name);
+  $('open').hidden=true;$('savebar').hidden=true;
+}else{
+  let last=null;try{last=JSON.parse(store.get('script'))}catch(e){}
+  if(last&&last.text)useText(last.text,last.name);else showLoader(true);
+}
+}
+</script></body></html>
