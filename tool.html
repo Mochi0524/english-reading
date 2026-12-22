@@ -339,7 +339,7 @@ async function writeNew(folder,base,text){
 /* 專屬副本：同一個頁面，把講稿寫死在裡面 */
 function copyHtml(name){
   const data=JSON.stringify({text:curText,name}).replace(/</g,'\\u003c');
-  return '<!DOCTYPE html>\n'+SHELL.replace('<script>',()=>'<script>window.FIXED='+data+'<\/script>\n<script>');
+  return '<!DOCTYPE html>\n'+SHELL.replace(/\n?<!--pwa-->[\s\S]*?<!--\/pwa-->/,'').replace(/<script>\s*\{\s*const SHELL/,m=>'<script>window.FIXED='+data+'<\/script>\n'+m);
 }
 $('save').onclick=async()=>{
   const out=$('saved'),base=$('fname').value.replace(/[\\/:*?"<>|]/g,' ').trim().replace(/\.(html?|txt)$/i,'').replace(/[. ]+$/,'')||'講稿';
