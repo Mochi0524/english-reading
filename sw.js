@@ -1,5 +1,5 @@
 // 自動產生：每次內容改變，版本號就會變，手機下次連網時會更新
-const V='reader-9db2f3028f';
+const V='reader-5f696574e5';
 const FILES=["./", "./index.html", "./tool.html", "./scripts/M11505113_Assignment%20III_講稿.html", "./scripts/風險期末%202026-12-11.html", "./scripts/list.json", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
