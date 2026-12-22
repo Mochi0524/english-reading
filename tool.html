@@ -38,6 +38,9 @@ h2 button{min-height:34px;padding:4px 12px;font-size:14px}
 @media(max-width:600px){.en{font-size:17px}input[type=range]{width:90px}}
 
 [hidden]{display:none!important}
+.uppanel{margin-top:8px;padding:10px 12px;border:1.5px solid var(--line);border-radius:6px;font:14px/1.5 system-ui,sans-serif}
+.uppanel p{margin:4px 0}.uppanel label{margin:6px 0}.uppanel input{flex:1;font:15px system-ui,sans-serif;min-height:38px;padding:4px 8px;border:1.5px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.uppanel a{color:var(--ink);align-self:center}
 #night{position:fixed;inset:0;z-index:9;background:#000;color:#555;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font:16px/1.5 system-ui,sans-serif;text-align:center;cursor:pointer}
 #night b{font-size:40px;color:#777;font-variant-numeric:tabular-nums}
 .save{margin-top:8px}
@@ -50,8 +53,7 @@ h2 button{min-height:34px;padding:4px 12px;font-size:14px}
 textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
 #msg{color:var(--red);min-height:1.5em}
-</style>
-<!--pwa--><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ffffff"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="英文朗讀"><script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(()=>{}))</script><!--/pwa-->
+</style><!--pwa--><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#ffffff"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="英文朗讀"><script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(()=>{}))</script><!--/pwa-->
 </head><body>
 <header>
 <h1 id="title">英文朗讀練習</h1>
@@ -71,7 +73,16 @@ textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 <div class="bar save" id="savebar" hidden>
 <label>檔名 <input id="fname" type="text"></label>
 <button id="save">💾 存檔</button>
+<button id="upset" type="button">⚙ 上傳設定</button>
 <span id="saved" role="status"></span>
+</div>
+<div id="uppanel" class="uppanel" hidden>
+<p>設定好權杖後，按「存檔」會同時上傳到網站，首頁自動出現。權杖只存在這個瀏覽器。</p>
+<label>倉庫 <input id="repo" type="text" value="Mochi0524/english-reading"></label>
+<label>權杖 <input id="tok" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+<div class="acts"><button id="tokSave" type="button">儲存設定</button><button id="tokDel" type="button">清除權杖</button>
+<a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">建立權杖 ↗</a></div>
+<p id="tokMsg" role="status"></p>
 </div>
 <nav class="nav" id="nav"></nav>
 </header>
@@ -341,22 +352,54 @@ function copyHtml(name){
   const data=JSON.stringify({text:curText,name}).replace(/</g,'\\u003c');
   return '<!DOCTYPE html>\n'+SHELL.replace(/\n?<!--pwa-->[\s\S]*?<!--\/pwa-->/,'').replace(/<script>\s*\{\s*const SHELL/,m=>'<script>window.FIXED='+data+'<\/script>\n'+m);
 }
+/* ---------- 上傳到網站（GitHub）---------- */
+const b64=t=>{const b=new TextEncoder().encode(t);let r='';for(let i=0;i<b.length;i+=0x8000)r+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(r)};
+const unb64=t=>new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const ghRepo=()=>(store.get('ghRepo')||'Mochi0524/english-reading').trim();
+async function gh(path,opt={}){
+  const r=await fetch(`https://api.github.com/repos/${ghRepo()}/contents/${path.split('/').map(encodeURIComponent).join('/')}`,
+    {...opt,cache:'no-store',headers:{Authorization:'Bearer '+store.get('ghToken'),Accept:'application/vnd.github+json'}});
+  if(r.status===404&&!opt.method)return null;
+  if(!r.ok){const e=new Error(r.status===401?'權杖無效或已過期，請重新建立。':r.status===403||r.status===404?'權杖沒有這個倉庫的寫入權限（Contents 要選 Read and write）。':r.status===409||r.status===422?'conflict':'GitHub 回應 '+r.status);e.status=r.status;throw e;}
+  const j=await r.json();
+  return opt.method?j:{sha:j.sha,text:unb64(j.content||'')};
+}
+async function upload(base,html){
+  const file=base+'.html',cur=await gh('scripts/'+file);
+  if(!cur||cur.text!==html)await gh('scripts/'+file,{method:'PUT',body:JSON.stringify({message:'講稿：'+base,content:b64(html),sha:cur?.sha})});
+  for(let i=0;;i++){
+    const lj=await gh('scripts/list.json');let list=[];try{list=JSON.parse(lj?.text||'[]')}catch(e){}
+    list=[{file,title:base,time:new Date().toISOString()},...list.filter(x=>x.file!==file)];
+    try{await gh('scripts/list.json',{method:'PUT',body:JSON.stringify({message:'更新講稿列表',content:b64(JSON.stringify(list,null,1)),sha:lj?.sha})});return;}
+    catch(e){if(e.message!=='conflict'||i>=2)throw e;}
+  }
+}
+$('upset').onclick=()=>{const p=$('uppanel');p.hidden=!p.hidden;$('repo').value=ghRepo();$('tok').value='';$('tokMsg').textContent=store.get('ghToken')?'已設定權杖（不顯示內容）。':'尚未設定權杖。';};
+$('tokSave').onclick=()=>{const t=$('tok').value.trim();store.set('ghRepo',$('repo').value.trim());if(t)store.set('ghToken',t);$('tok').value='';$('tokMsg').textContent=store.get('ghToken')?'已儲存。之後按「存檔」就會上傳。':'請貼上權杖。';};
+$('tokDel').onclick=()=>{store.del('ghToken');$('tokMsg').textContent='已清除權杖，存檔不會再上傳。';};
+
 $('save').onclick=async()=>{
-  const out=$('saved'),base=$('fname').value.replace(/[\\/:*?"<>|]/g,' ').trim().replace(/\.(html?|txt)$/i,'').replace(/[. ]+$/,'')||'講稿';
-  out.textContent='';
-  if(!window.showDirectoryPicker){
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([copyHtml(base)],{type:'text/html'}));a.download=base+'.html';a.click();
-    out.textContent='這個瀏覽器不能指定資料夾，已改存到「下載」。請用 Chrome 或 Edge。';return;
+  const out=$('saved'),base=$('fname').value.replace(/[\\/:*?"<>|#%]/g,' ').trim().replace(/\.(html?|txt)$/i,'').replace(/[. ]+$/,'')||'講稿';
+  const html=copyHtml(base),hasTok=!!store.get('ghToken'),msgs=[];
+  out.textContent='存檔中…';
+  if(window.showDirectoryPicker){
+    if(!dir)out.textContent='第一次存檔：請選 D:\\工具製作\\英文朗讀';
+    try{msgs.push(`已存到 ${FOLDER}\\${await writeNew(await getDir(),base,html)}`);}
+    catch(e){
+      if(e.name==='AbortError')msgs.push('沒有存到電腦');
+      else if(e.name==='NotFoundError'){dir=null;msgs.push('找不到資料夾，下次存檔請重新選擇');}
+      else msgs.push('存到電腦失敗：'+e.message);
+    }
+  }else if(!hasTok){
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=base+'.html';a.click();
+    msgs.push('已存到「下載」');
   }
-  if(!dir)out.textContent='第一次存檔：請選 D:\\工具製作\\英文朗讀';
-  try{
-    const name=await writeNew(await getDir(),base,copyHtml(base));
-    out.textContent=`已存到 ${FOLDER}\\${name}`;
-  }catch(e){
-    if(e.name==='AbortError'){out.textContent='已取消，沒有存檔。';return;}
-    if(e.name==='NotFoundError'){dir=null;out.textContent='找不到資料夾，請再按一次存檔重新選擇。';return;}
-    out.textContent='存檔失敗：'+e.message;
+  if(hasTok){
+    out.textContent=msgs.concat('上傳到網站中…').join('；');
+    try{await upload(base,html);msgs.push('已上傳到網站，約 1 分鐘後首頁會出現');}
+    catch(e){msgs.push('上傳失敗：'+(e.message==='conflict'?'請再按一次存檔':e.message));}
   }
+  out.textContent=msgs.join('；');
 };
 
 /* ---------- 循環播放、睡眠模式 ---------- */
